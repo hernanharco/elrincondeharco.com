@@ -82,7 +82,23 @@ async def verify_token(token: str) -> Optional[Dict[str, Any]]:
     # 1. Intentar con authCore (JWKS) — producción
     try:
         key = await get_rsa_key()
-        payload = jwt.decode(token, key, algorithms=["RS256"])
+        # `aud` condicional: si el hub tiene JWT_AUDIENCE configurado, TODOS
+        # sus tokens llevan ese `aud`. python-jose lanza `Invalid audience`
+        # si el token lo lleva y el decode no lo declara (y esa excepción es
+        # subclase de JWTError, así que aquí se tragaba y devolvíamos None →
+        # 401 en todas las rutas). Sin audiencia configurada no la exigimos,
+        # pero tampoco rechazamos el token por traerla.
+        if settings.authcore_jwt_audience:
+            payload = jwt.decode(
+                token,
+                key,
+                algorithms=["RS256"],
+                audience=settings.authcore_jwt_audience,
+            )
+        else:
+            payload = jwt.decode(
+                token, key, algorithms=["RS256"], options={"verify_aud": False}
+            )
         return payload
     except (RuntimeError, JWTError) as e:
         if not settings.debug:

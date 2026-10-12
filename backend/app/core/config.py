@@ -1,5 +1,5 @@
 import json
-from typing import Any, List
+from typing import Any, List, Optional
 from pydantic import Field, computed_field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -30,6 +30,12 @@ class Settings(BaseSettings):
         "http://localhost:8000/.well-known/jwks.json",
         alias="AUTHCORE_JWKS_URL",
     )
+    # Claim `aud` esperado en los tokens de authCore (opcional).
+    # El hub emite `aud` sólo si él tiene JWT_AUDIENCE configurado, y si lo
+    # emite TODOS sus tokens lo llevan. Sin esto configurado este servicio
+    # no exige `aud`, pero tampoco lo rechaza (python-jose lanza
+    # `Invalid audience` si el token lo lleva y el decode no lo declara).
+    authcore_jwt_audience: Optional[str] = Field(None, alias="AUTHCORE_JWT_AUDIENCE")
 
     # Tenant — slug de este servicio (para validación de tenant)
     tenant_slug: str = Field("rincom", alias="TENANT_SLUG")
