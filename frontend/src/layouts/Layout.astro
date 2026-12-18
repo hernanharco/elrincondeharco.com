@@ -75,6 +75,22 @@ const ogImage = image && (image.startsWith('http') ? image : `https://www.rincom
 			html { scroll-behavior: auto; }
 			body { background: #060606; }
 		</style>
+		<!-- Modo por URL: /?modo=recruiter | /?modo=cliente (limpia la URL al aplicarlo) -->
+		<script is:inline>
+			(function () {
+				try {
+					var p = new URLSearchParams(window.location.search);
+					var m = p.get('modo');
+					if (m === 'recruiter' || m === 'cliente') {
+						if (m === 'recruiter') localStorage.setItem('portfolio-mode', 'recruiter');
+						else localStorage.removeItem('portfolio-mode');
+						p.delete('modo');
+						var qs = p.toString();
+						history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+					}
+				} catch (e) {}
+			})();
+		</script>
 	</head>
 	<body class="font-[Inter] text-white">
 		<!-- Fondos 3D - persisten en todo el sitio (z-0) -->
